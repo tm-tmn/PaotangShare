@@ -591,3 +591,10 @@ small.ok { color: var(--muted); }
 .row.pending { opacity: .6; }
 .row.pending .when { color: var(--muted); }
 .row .when.warn { color: var(--danger, #c0392b); font-weight: 600; opacity: 1; }
+
+/* social sign-in buttons on the login page */
+.social { display: grid; gap: 10px; margin: 6px 0 12px; }
+.social-btn { display: block; text-align: center; text-decoration: none; font-weight: 700; }
+.social-btn.google { background: #fff; color: #1f2937; border: 1px solid #d5dbe6; box-shadow: none; }
+.social-btn.line { background: #06c755; color: #fff; box-shadow: none; }
+.new-user { display: grid; gap: 10px; }

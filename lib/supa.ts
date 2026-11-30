@@ -57,13 +57,24 @@ export interface Claims {
   uid: string;
   email: string;
   name: string;
+  /** true when the account has an e-mail/password identity (false for Google/LINE-only accounts) */
+  hasPassword: boolean;
 }
 
 export async function claimsOf(sb: SupabaseClient): Promise<Claims | null> {
   const { data, error } = await sb.auth.getClaims();
-  const c = data?.claims as { sub?: string; email?: string; user_metadata?: { name?: string } } | undefined;
+  const c = data?.claims as
+    | { sub?: string; email?: string; user_metadata?: { name?: string; full_name?: string; preferred_username?: string }; app_metadata?: { provider?: string; providers?: string[] } }
+    | undefined;
   if (error || !c?.sub) return null;
-  return { uid: c.sub, email: String(c.email || "").toLowerCase(), name: String(c.user_metadata?.name || "") };
+  const m = c.user_metadata || {};
+  const providers = c.app_metadata?.providers || (c.app_metadata?.provider ? [c.app_metadata.provider] : ["email"]);
+  return {
+    uid: c.sub,
+    email: String(c.email || "").toLowerCase(),
+    name: String(m.name || m.full_name || m.preferred_username || ""),
+    hasPassword: providers.includes("email"),
+  };
 }
 
 /** optional: remove the Supabase login too when the admin deletes an account (needs SUPABASE_SERVICE_ROLE_KEY) */
@@ -99,5 +110,44 @@ export async function authSettings(): Promise<{ ok: boolean; confirmEmail?: bool
     return { ok: true, confirmEmail: !d.mailer_autoconfirm, signupOpen: !d.disable_signup };
   } catch (e) {
     return { ok: false, error: "เชื่อมต่อ Supabase ไม่ได้: " + (e as Error).message };
+  }
+}
+
+const adminHeaders = (sr: string) => ({ apikey: sr, Authorization: `Bearer ${sr}`, "Content-Type": "application/json" });
+const needKey = () => {
+  const { url } = supaEnv();
+  const sr = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !sr) throw new Error("ต้องใส่ SUPABASE_SERVICE_ROLE_KEY ใน Vercel ก่อน (Supabase → Project Settings → API Keys → secret key)");
+  return { url, sr };
+};
+
+/** admin creates a login that is already confirmed (no e-mail is sent); returns the new Supabase user id */
+export async function adminCreateAuthUser(email: string, password: string, name: string): Promise<string> {
+  const { url, sr } = needKey();
+  const res = await fetch(`${url}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: adminHeaders(sr),
+    body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { name } }),
+  });
+  const d = (await res.json().catch(() => ({}))) as { id?: string; msg?: string; message?: string; error_description?: string };
+  if (!res.ok || !d.id) {
+    const m = d.msg || d.message || d.error_description || String(res.status);
+    if (/already|registered|exists/i.test(m)) throw new Error("ชื่อผู้ใช้นี้ถูกใช้แล้ว");
+    throw new Error("สร้างบัญชีไม่สำเร็จ: " + m);
+  }
+  return d.id;
+}
+
+/** admin sets a new password (6-digit PIN) for any account */
+export async function adminSetPassword(id: string, password: string): Promise<void> {
+  const { url, sr } = needKey();
+  const res = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: adminHeaders(sr),
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const d = (await res.json().catch(() => ({}))) as { msg?: string; message?: string };
+    throw new Error("ตั้งรหัสไม่สำเร็จ: " + (d.msg || d.message || res.status));
   }
 }

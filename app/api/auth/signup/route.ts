@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supaForRequest } from "@/lib/supa";
-import { PIN_MSG, validPassword, appOrigin } from "@/lib/authutil";
+import { emailSignupOn, PIN_MSG, validPassword, appOrigin } from "@/lib/authutil";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // open sign-up: Supabase e-mails a confirmation link; the account works as soon as it is confirmed (no admin approval)
 export async function POST(req: Request) {
+  if (!emailSignupOn()) return NextResponse.json({ error: "ปิดการสมัครด้วยอีเมลไว้ — ให้ผู้ดูแลสร้างบัญชีให้ หรือเข้าด้วย Google / LINE" }, { status: 403 });
   try {
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email || "").trim().toLowerCase().slice(0, 120);

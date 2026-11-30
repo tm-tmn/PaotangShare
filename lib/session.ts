@@ -1,5 +1,6 @@
 // Route-handler helpers: who is calling (Supabase session), and are they allowed.
 import { claimsOf, supaForRequest, type Claims } from "./supa";
+import { userDomain } from "./authutil";
 import { createUser, getUser, listUsers, StoreError, type UserPrivate } from "./store";
 
 export async function requireClaims(req: Request): Promise<Claims> {
@@ -20,7 +21,9 @@ export async function requireActiveUser(req: Request): Promise<UserPrivate> {
   if (!u) {
     // the very first account on a fresh install becomes the admin; everyone after is a normal user
     const first = (await listUsers()).length === 0;
-    const made = await createUser({ id: c.uid, email: c.email, name: c.name || c.email.split("@")[0], status: "active", role: first ? "admin" : "user" });
+    // a LINE login may come without an e-mail: use a made-up address so the Sheet row still has a unique key
+    const email = c.email || `${c.uid.slice(0, 8)}@${userDomain()}`;
+    const made = await createUser({ id: c.uid, email, name: c.name || (c.email ? c.email.split("@")[0] : "ผู้ใช้ใหม่"), status: "active", role: first ? "admin" : "user" });
     u = { ...made, pinEnc: "", geminiKey: "" };
   }
   if (u.status !== "active") throw new StoreError("บัญชีนี้ถูกระงับการใช้งาน — ติดต่อผู้ดูแล", 403);

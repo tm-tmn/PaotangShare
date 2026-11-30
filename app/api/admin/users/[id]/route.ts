@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/session";
 import { deleteUser, getUser, StoreError, updateUser } from "@/lib/store";
-import { deleteAuthUser } from "@/lib/supa";
+import { PIN_MSG, validPassword } from "@/lib/authutil";
+import { adminSetPassword, deleteAuthUser } from "@/lib/supa";
 import { fail } from "@/lib/txform";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ async function target(req: Request, ctx: Ctx) {
   return { me, user };
 }
 
-// suspend / reactivate, or change the admin role
+// suspend / reactivate, change the admin role, or set a new 6-digit password
 export async function PATCH(req: Request, ctx: Ctx) {
   try {
     const { me, user } = await target(req, ctx);
@@ -34,7 +35,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
       if (self && body.role !== "admin") throw new StoreError("ถอดสิทธิ์ผู้ดูแลของบัญชีนี้ไม่ได้", 400);
       patch.role = body.role;
     }
-    return NextResponse.json({ user: await updateUser(user.id, patch) });
+    if (body.password !== undefined) {
+      if (!validPassword(body.password)) throw new StoreError(PIN_MSG, 400);
+      try {
+        await adminSetPassword(user.id, body.password);
+      } catch (e) {
+        throw new StoreError((e as Error).message, 400);
+      }
+    }
+    return NextResponse.json({ user: Object.keys(patch).length ? await updateUser(user.id, patch) : user });
   } catch (e) {
     return fail(e);
   }

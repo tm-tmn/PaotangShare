@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireUid } from "@/lib/session";
+import { isSynthetic } from "@/lib/authutil";
+import { requireActiveUser } from "@/lib/session";
 import { saveSettings, testEmail } from "@/lib/store";
 import { fail } from "@/lib/txform";
 import type { Recurring, Settings } from "@/lib/types";
@@ -48,7 +49,10 @@ function appUrl(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    return NextResponse.json({ settings: await saveSettings(await requireUid(req), sanitize(await req.json()), appUrl(req)) });
+    const me = await requireActiveUser(req);
+    const clean = sanitize(await req.json());
+    if (isSynthetic(me.email)) clean.weeklyEmail = false; // a made-up address has no inbox
+    return NextResponse.json({ settings: await saveSettings(me.id, clean, appUrl(req)) });
   } catch (e) {
     return fail(e);
   }
@@ -57,7 +61,9 @@ export async function PUT(req: Request) {
 // send a test weekly summary now
 export async function POST(req: Request) {
   try {
-    return NextResponse.json(await testEmail(await requireUid(req), appUrl(req)));
+    const me = await requireActiveUser(req);
+    if (isSynthetic(me.email)) return NextResponse.json({ error: "บัญชีนี้ไม่มีอีเมลจริง จึงส่งสรุปทางอีเมลไม่ได้" }, { status: 400 });
+    return NextResponse.json(await testEmail(me.id, appUrl(req)));
   } catch (e) {
     return fail(e);
   }

@@ -79,6 +79,17 @@ Supabase เก็บแค่ **บัญชีเข้าสู่ระบ�
 
 > โปรเจกต์ฟรีของ Supabase จะถูกพักเมื่อไม่มีการใช้งาน ~1 สัปดาห์ (กด Restore ได้) ถ้าใช้จริงจังควรพิจารณาแผนเสียเงิน
 
+### เข้าสู่ระบบด้วย Google / LINE / ชื่อผู้ใช้ (ไม่ต้องพึ่งอีเมลของระบบ)
+
+อีเมลสมัคร/ลืมรหัสที่ส่งจาก Gmail ส่วนตัวมักเข้าสแปม จึงมีทางเลือกที่ไม่ใช้อีเมลเลย (ฟรีทั้งหมด):
+
+1. **Google** — Google Cloud Console → APIs & Services → OAuth consent screen (External, ขอแค่ email/profile) → Credentials → Create OAuth client ID (Web) แล้วใส่ *Authorized redirect URI* = `https://<โปรเจกต์>.supabase.co/auth/v1/callback` → คัดลอก Client ID/Secret ไปใส่ที่ Supabase → Authentication → Sign In / Providers → Google → Enable
+2. **LINE** — LINE Developers → สร้าง Provider + ช่อง *LINE Login* → ใส่ Callback URL เดียวกับข้างบน → Supabase → Authentication → Sign In / Providers → *Custom OAuth/OIDC* → เพิ่มผู้ให้บริการ OIDC ตั้ง Identifier เป็น `custom:line`, Issuer `https://access.line.me`, ใส่ Channel ID/Secret, scopes `openid profile email` (ถ้า LINE ไม่ส่งอีเมล ระบบสร้างบัญชีให้โดยไม่มีอีเมล — ใช้ได้ปกติ ยกเว้นสรุปทางอีเมล)
+3. **ชื่อผู้ใช้ + รหัส 6 หลัก** — ผู้ดูแลกด “สร้างบัญชีให้ผู้ใช้” ในหน้า จัดการผู้ใช้ (ต้องตั้ง `SUPABASE_SERVICE_ROLE_KEY` ใน Vercel) ลืมรหัสก็กด “ตั้งรหัสผ่านใหม่” ได้เลย
+4. ใน Vercel ตั้ง `AUTH_PROVIDERS=google,line` (เฉพาะที่เปิดแล้ว) และถ้าไม่อยากใช้การสมัคร/ลืมรหัสทางอีเมลอีก ตั้ง `EMAIL_SIGNUP=off` แล้ว Redeploy
+
+> เปิดให้ใครก็เข้าด้วย Google ได้ = ใครมีลิงก์ก็สร้างบัญชีได้ (เหมือนสมัครด้วยอีเมลเดิม) — ถ้าอยากจำกัดกลุ่มเล็ก ให้ใช้เฉพาะบัญชีที่ผู้ดูแลสร้างให้ และระงับบัญชีแปลกหน้าในหน้า จัดการผู้ใช้
+
 ### ขั้นที่ 3 ติดตั้งแอปบน Vercel
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftm-tmn%2FPaotangShare&project-name=paotang&repository-name=paotang&env=APPS_SCRIPT_URL%2CAPPS_SCRIPT_SECRET%2CSUPABASE_URL%2CSUPABASE_ANON_KEY)
 

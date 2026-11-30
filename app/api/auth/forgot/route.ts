@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { appOrigin } from "@/lib/authutil";
+import { emailSignupOn, appOrigin } from "@/lib/authutil";
 import { supaForRequest } from "@/lib/supa";
 
 export const dynamic = "force-dynamic";
 
 // always answers the same way, so nobody can use this form to find out who has an account
 export async function POST(req: Request) {
+  if (!emailSignupOn()) return NextResponse.json({ error: "ปิดการสมัครด้วยอีเมลไว้ — ให้ผู้ดูแลสร้างบัญชีให้ หรือเข้าด้วย Google / LINE" }, { status: 403 });
   try {
     const body = await req.json().catch(() => ({}));
     const email = String(body?.email || "").trim().toLowerCase().slice(0, 120);

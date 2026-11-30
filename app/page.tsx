@@ -21,6 +21,8 @@ export interface Me {
   hasPdfPass: boolean;
   isAdmin: boolean;
   sharedAiKey: boolean;
+  login: string;
+  hasPassword: boolean;
 }
 type Sheet =
   | { kind: "add"; queue: Blob[]; index: number }
@@ -86,7 +88,7 @@ export default function Home() {
       });
       setSettings(data.settings);
       setScanEnabled(!!data.scanEnabled);
-      setMe({ ...data.user, isAdmin: !!data.isAdmin, sharedAiKey: !!data.sharedAiKey });
+      setMe({ ...data.user, isAdmin: !!data.isAdmin, sharedAiKey: !!data.sharedAiKey, login: String(data.login ?? data.user?.email ?? ""), hasPassword: data.hasPassword !== false });
       setError("");
     } catch (e) {
       setError((e as Error).message);

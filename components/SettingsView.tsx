@@ -90,12 +90,16 @@ function AccountCards({ me, scanEnabled, onMe }: { me: Me | null; scanEnabled: b
     <>
       <section className="panel glass">
         <h3>🙋 บัญชีของฉัน</h3>
-        <p className="hint">{me?.email}</p>
+        <p className="hint">{me?.login || "เข้าสู่ระบบด้วยบัญชี Google / LINE"}</p>
         <div className="add-row">
           <input className="in" aria-label="ชื่อที่ใช้แสดง" placeholder="ชื่อที่ใช้แสดง" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           <button className="chip on" disabled={busy === "name" || !name.trim() || name.trim() === me?.name} onClick={() => patch("name", { name: name.trim() }, "เปลี่ยนชื่อแล้ว")}>บันทึก</button>
         </div>
         <Note card="name" />
+        {me?.hasPassword === false ? (
+          <p className="hint">บัญชีนี้เข้าสู่ระบบด้วย Google / LINE — ไม่ต้องใช้รหัสผ่านของแอป</p>
+        ) : (
+          <>
         <h4 style={{ margin: "14px 0 6px" }}>🔑 เปลี่ยนรหัสผ่านเข้าใช้งาน</h4>
         <div className="date-row">
           <input className="in" type="password" inputMode="numeric" autoComplete="current-password" placeholder="รหัสผ่านปัจจุบัน" aria-label="รหัสผ่านปัจจุบัน" value={cur} onChange={(e) => setCur(e.target.value)} />
@@ -115,6 +119,8 @@ function AccountCards({ me, scanEnabled, onMe }: { me: Me | null; scanEnabled: b
           เปลี่ยนรหัสผ่าน
         </button>
         <Note card="pw" />
+          </>
+        )}
         <h4 style={{ margin: "14px 0 6px" }}>📄 รหัสเปิดไฟล์ PDF</h4>
         {me?.hasPdfPass ? (
           <p className="ok">✓ ตั้งรหัสเปิด PDF ไว้แล้ว — ไฟล์ PDF และไฟล์แนบในอีเมลสรุปจะใช้รหัสนี้</p>
@@ -386,11 +392,17 @@ export default function SettingsView({ settings, scanEnabled, me, onMe, onSaved,
 
       <section className="panel glass">
         <h3>💌 สรุปทางอีเมล</h3>
+        {me && !me.login.includes("@") ? (
+          <p className="hint">บัญชีนี้ไม่มีอีเมลจริง จึงส่งสรุปทางอีเมลไม่ได้ — ดูสรุปในแอปหรือดาวน์โหลด PDF ได้ตามปกติ</p>
+        ) : (
+          <>
         <label className="switch">
           <input type="checkbox" checked={s.weeklyEmail} onChange={(e) => set("weeklyEmail", e.target.checked)} />
           <span>ส่งสรุปรายสัปดาห์ทุกวันอาทิตย์ 19:00 ไปที่อีเมลของคุณ พร้อมแนบ PDF (ถ้าตั้ง “รหัสเปิด PDF” ไว้ — ใช้รหัสนั้นเปิดไฟล์)</span>
         </label>
         <button className="btn ghost" disabled={busy} onClick={testEmail}>ส่งสรุปให้ดูตอนนี้</button>
+          </>
+        )}
       </section>
 
       <AccountCards key={me?.id || "-"} me={me} scanEnabled={scanEnabled} onMe={onMe} />
